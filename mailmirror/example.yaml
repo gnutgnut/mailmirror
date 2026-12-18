@@ -1,0 +1,24 @@
+state: ./state
+poll_seconds: 300
+batch: 50
+max_bytes: 25000000
+# webhook_file: ./secrets/hook
+# metrics_port: 9090
+destinations:
+  personal:
+    email: owner@gmail.com
+    client: ./secrets/desktop.json
+sources:
+  flexcom:
+    host: mail.livemail.co.uk
+    port: 993
+    user: owner@example.org
+    password_file: ./secrets/flexcom
+    # password_env: FLEXCOM_PASSWORD  # replace password_file
+    destination: personal
+    label: External/Flexcom
+    include: ["*"]
+    exclude: []
+    exclude_standard: true
+    # since: "2020-01-01"
+    # before: "2025-01-01"

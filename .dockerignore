@@ -1,0 +1,10 @@
+**
+!pyproject.toml
+!mailmirror/
+!mailmirror/*.py
+!mailmirror/example.yaml
+!LICENSE
+**/__pycache__
+**/*.pyc
+**/*.json
+**/*.db*

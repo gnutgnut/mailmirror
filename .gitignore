@@ -1,0 +1,17 @@
+.venv/
+*.egg-info/
+__pycache__/
+.*cache/
+build/
+dist/
+state/
+secrets/
+config*.yaml
+*.yml
+!.github/workflows/*.yml
+.env*
+*.json
+*.db*
+*.sqlite*
+*.pem
+*.zip

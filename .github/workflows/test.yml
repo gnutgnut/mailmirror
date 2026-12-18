@@ -1,0 +1,23 @@
+name: test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install . pytest
+      - run: pytest -q
+      - run: mailmirror validate-config --config mailmirror/example.yaml
+      - run: docker compose config -q && docker compose build
+      - run: |
+          mailmirror init
+          mkdir state secrets
+          export MM_UID=$(id -u) MM_GID=$(id -g)
+          docker compose run --rm mailmirror validate-config
+          docker compose run --rm mailmirror status
+          docker compose run --rm mailmirror health || test "$?" = 1

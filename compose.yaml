@@ -1,0 +1,18 @@
+services:
+  mailmirror:
+    build: .
+    user: "${MM_UID:-10001}:${MM_GID:-10001}"
+    restart: unless-stopped
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    tmpfs: ["/tmp:size=16m,mode=1777"]
+    volumes:
+      - ./state:/app/state
+      - ./secrets:/app/secrets:ro
+      - ./config.yaml:/app/config.yaml:ro
+    stop_grace_period: 2m
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
