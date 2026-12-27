@@ -1,4 +1,5 @@
 import base64
+import hashlib
 import os
 import subprocess
 from email.message import EmailMessage
@@ -299,8 +300,6 @@ def test_identity(monkeypatch, tmp_path):
 
 
 def test_strict_match():
-    import hashlib
-
     g = gmail.Gmail.__new__(gmail.Gmail)
     g.api = Mock()
     g.call = Mock(
@@ -382,3 +381,18 @@ def test_estimated_size(size, bodies, limit, code):
     else:
         assert source.fetch(client, 1, limit) == bodies[0]
     assert client.fetch.call_count == 1 + len(bodies)
+
+
+def test_gmail_trace_header():
+    trace = (
+        b"Received: from 123456\r\n\tnamed unknown\r\n\tby gmailapi.google.com\r\n"
+        b"\twith HTTPREST;\r\n\tMon, 6 Jan 2014 20:20:15 +0000\r\n"
+    )
+    original = b"Received: from relay\r\n\tby host\r\nSubject: x\r\n\r\nbody"
+    digest = hashlib.sha256(original).hexdigest()
+    assert gmail.same(original, digest)
+    assert gmail.same(trace + original, digest)
+    assert not gmail.same(trace + original + b"!", digest)
+    assert not gmail.same(trace + trace + original, digest)
+    assert not gmail.same(b"X-Other: 1\r\n" + trace + original, digest)
+    assert not gmail.same(b"Received: from other\r\n\tby host\r\n" + original, digest)
