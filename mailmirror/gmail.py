@@ -19,6 +19,21 @@ from .source import Problem
 SCOPES = ["https://www.googleapis.com/auth/gmail.modify"]
 
 
+# Gmail prepends exactly one folded trace header to messages inserted by API.
+TRACE = re.compile(
+    rb"Received: from [^\r\n]+\r\n[ \t]+named unknown\r\n"
+    rb"[ \t]+by gmailapi\.google\.com\r\n[ \t]+with HTTPREST;"
+    rb"[^\r\n]*\r\n(?:[ \t]+[^\r\n]*\r\n)*"
+)
+
+
+def same(raw, digest):
+    """Whether Gmail's copy is the original, ignoring only its own header."""
+    trace = TRACE.match(raw)
+    copies = [raw, raw[trace.end() :]] if trace else [raw]
+    return any(hashlib.sha256(x).hexdigest() == digest for x in copies)
+
+
 def metadata(raw):
     headers = BytesHeaderParser().parsebytes(raw)
     mid = next((v for k, v in headers.raw_items() if k.lower() == "message-id"), None)
@@ -174,10 +189,7 @@ class Gmail:
         hits = []
         for candidate in candidates:
             raw = self.call(api.get(userId="me", id=candidate, format="raw"))["raw"]
-            if (
-                hashlib.sha256(base64.urlsafe_b64decode(raw + "===")).hexdigest()
-                == digest
-            ):
+            if same(base64.urlsafe_b64decode(raw + "==="), digest):
                 hits.append(candidate)
         if len(hits) == 1:
             return hits[0]
