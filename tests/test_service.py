@@ -358,3 +358,27 @@ def test_retry_limit(env):
             cycle()
     assert cycle()["failed"] == 1
     g.insert.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "size,bodies,limit,code",
+    [
+        (3, [b"abc"], 10, None),
+        (9, [b"abc", b"abc"], 10, None),
+        (9, [b"abc", b"abd"], 10, "size_mismatch"),
+        (9, [b""], 10, "size_mismatch"),
+        (2, [b"abcdef", b"abcdef"], 5, "oversize"),
+    ],
+)
+def test_estimated_size(size, bodies, limit, code):
+    client = Mock()
+    client.fetch.side_effect = [{1: {b"RFC822.SIZE": size}}] + [
+        {1: {b"BODY[]": b}} for b in bodies
+    ]
+    if code:
+        with pytest.raises(source.Problem) as caught:
+            source.fetch(client, 1, limit)
+        assert caught.value.code == code
+    else:
+        assert source.fetch(client, 1, limit) == bodies[0]
+    assert client.fetch.call_count == 1 + len(bodies)

@@ -188,10 +188,18 @@ def fetch(client, uid, limit):
     size = meta[b"RFC822.SIZE"]
     if size > limit:
         raise Problem("oversize", True)
+    raw = body(client, uid)
+    # Exchange reports an estimated RFC822.SIZE, so a mismatch alone does not
+    # prove corruption. Accept it only if a second fetch is byte-identical.
+    if not raw or (len(raw) != size and body(client, uid) != raw):
+        raise Problem("size_mismatch")
+    if len(raw) > limit:
+        raise Problem("oversize", True)
+    return raw
+
+
+def body(client, uid):
     msg = client.fetch([uid], ["BODY.PEEK[]"]).get(uid)
     if msg is None:
         raise Problem("gone", True)
-    raw = msg[b"BODY[]"]
-    if not raw or len(raw) != size:
-        raise Problem("size_mismatch")
-    return raw
+    return msg[b"BODY[]"]
